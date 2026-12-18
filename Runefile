@@ -69,3 +69,16 @@ gcp-verify: tools
 # Interactively destroy GKE for this project and backend, preserving the bucket.
 gcp-destroy: tools
     bash scripts/gcp.sh destroy
+
+# Review native Flux bootstrap on verified GKE or a dedicated kind context.
+flux-plan: tools
+    bash scripts/flux.sh plan
+
+# Apply the saved Flux bootstrap plan.
+flux-apply: tools
+    bash scripts/flux.sh apply
+
+# Remove only the selected Flux installation. Keep the Git files.
+[confirm]
+flux-destroy: tools
+    bash scripts/flux.sh destroy

@@ -26,4 +26,8 @@ jobs:
       - name: Validate both roots and estimate GKE without GCP credentials
         run: |
           rune analyze
+          terraform_bin="$PWD/.tools/terraform"
           rune preview
+          "$terraform_bin" -chdir=flux fmt -check
+          "$terraform_bin" -chdir=flux init -input=false -backend=false -lockfile=readonly
+          "$terraform_bin" -chdir=flux validate

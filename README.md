@@ -126,4 +126,37 @@ Bucket створюється окремим Terraform root. Перевірте 
 працездатну ревізію `releases/` і повторіть синхронізацію. Тестовий
 `terraform_data` проходить apply, show, міграцію у локальний емулятор,
 перевірку ідентифікатора і destroy. Після видалення перевіряються порожні
-списки ресурсів і outputs. CI запускає тільки `rune preview`.
+списки ресурсів і outputs. CI перевіряє план і конфігурацію Flux без доступу до кластерів.
+
+## Flux для kbot
+
+[Terraform root](flux/main.tf) використовує провайдер
+[fluxcd/flux](https://registry.terraform.io/providers/fluxcd/flux/latest/docs/resources/bootstrap_git)
+для bootstrap [GitOps](https://github.com/vladtara/kbot-flux) у вже перевірений
+кластер. Тест на kind запускається з GitOps-репозиторію командою `rune run`.
+Інсталяція на GKE окрема й потребує активного billing.
+
+Після `rune gcp-verify` і **до** `rune gcp-destroy` залиште ті самі
+`PROJECT_ID` та `GKE_BACKEND`. Потрібні gh з правом запису до kbot-flux,
+kubectl та Flux CLI. Перевірте план на одну інсталяцію в `clusters/gke`.
+
+```bash
+export FLUX_TARGET=gke
+rune flux-plan
+rune flux-apply
+export KUBECONFIG="$PWD/.state/gcp/$PROJECT_ID/$GKE_BACKEND/kubeconfig"
+flux get all -A
+kubectl -n np-kbot wait helmrelease/kbot --for=condition=Ready --timeout=5m
+kubectl -n np-kbot rollout status deploy/kbot --timeout=2m
+kubectl -n np-kbot exec deploy/kbot -- /kbot demo --once
+```
+
+Terraform спочатку отримує назву та зону з outputs GKE і перевіряє
+контекст. Тимчасову змінну для Git надає gh. Контролери читають обидва
+публічні репозиторії без токена. Окремий state bootstrap зберігається
+локально в `.state/gcp/$PROJECT_ID/$GKE_BACKEND/flux`. Збережіть його
+в захищеному сховищі до видалення інсталяції.
+
+Для завершення лабораторної виконайте `rune flux-destroy`, потім
+`rune gcp-destroy`. Видалення контролерів саме по собі може залишити
+робоче навантаження у кластері. Git-історія і GCS bucket зберігаються.
