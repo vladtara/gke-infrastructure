@@ -1,0 +1,29 @@
+name: GKE preview
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Terraform plans and Infracost
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Install Rune
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 15 https://github.com/rune-task-runner/rune/releases/download/v0.10.0/rune_0.10.0_linux_amd64.tar.gz -o rune.tar.gz
+          echo '0f1446787d8bc0d9736df1c859609bd5a2aa88664f68f5147e9416500fa1d43f  rune.tar.gz' | sha256sum -c -
+          tar -xzf rune.tar.gz -C "$RUNNER_TEMP" rune
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Validate both roots and estimate GKE without GCP credentials
+        run: |
+          rune analyze
+          rune preview

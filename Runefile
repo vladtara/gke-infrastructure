@@ -1,0 +1,71 @@
+# Provision this lab and run its acceptance checks.
+run: check preview cluster bootstrap sync verify
+
+# Use installed OpenTofu or fetch a verified Linux amd64 binary locally.
+tools:
+    bash scripts/tools.sh
+    bash scripts/tofu.sh
+
+# Render local manifests and check scripts without fetching providers.
+offline:
+    bash scripts/lab.sh offline
+
+# Validate OpenTofu and all local resources without creating a cluster.
+check: offline tools
+    bash scripts/lab.sh check
+
+# Preview infrastructure changes without applying.
+plan: tools
+    bash scripts/lab.sh plan
+
+# Create Kubernetes through the OpenTofu kind provider.
+cluster: tools
+    bash scripts/lab.sh cluster
+
+# Install Flux Operator, controllers and the source prerequisites.
+bootstrap:
+    bash scripts/lab.sh bootstrap
+
+# Reconcile the in-memory GCS emulator with Flux.
+sync:
+    bash scripts/lab.sh sync
+
+# Check reconciliation, then run the lab-specific acceptance test.
+verify: tools
+    bash scripts/lab.sh verify
+    bash scripts/test.sh
+
+# Inspect this lab without switching the global context.
+status:
+    bash scripts/lab.sh status
+
+# Remove only the cluster managed by this lab.
+[confirm]
+destroy: tools
+    bash scripts/lab.sh destroy
+
+# Plan GKE and the bucket in temporary local directories and price the cluster.
+preview:
+    bash scripts/tools.sh
+    bash scripts/preview.sh
+
+# Create a separate versioned GCS bucket with Terraform confirmation.
+gcp-bucket: tools
+    bash scripts/gcp.sh bucket
+
+# Prepare a live GKE plan with GKE_BACKEND=local or gcs.
+gcp-plan: tools
+    bash scripts/gcp.sh plan
+
+# Apply the previously reviewed GKE plan.
+[confirm]
+gcp-apply: tools
+    bash scripts/gcp.sh apply
+
+# Check remote state, the Kubernetes API and worker readiness.
+gcp-verify: tools
+    bash scripts/gcp.sh verify
+
+# Interactively destroy GKE for this project and backend, preserving the bucket.
+gcp-destroy: tools
+    bash scripts/gcp.sh destroy
